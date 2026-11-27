@@ -1,145 +1,119 @@
-# UPI Fraud Detection Using Python and SQL
+# UPI Fraud Detection
 
 ## About the Project
 
-I built this project to understand how transaction data can be used to identify possible UPI fraud. I wanted to go beyond basic analysis, so I tried different approaches, including SQL analysis, rule-based fraud detection and machine learning.
+This is a portfolio project in which I used a synthetic UPI transaction dataset to explore fraud patterns and compare two ways of flagging suspicious transactions.
 
-I used MySQL to explore transaction patterns and Python to analyse the data, prepare features, train models and evaluate their performance.
+I used MySQL for the SQL analysis and Python for data checks, pattern analysis, model training, evaluation, and a Flask web prototype. I first built a simple rule-based approach, then compared it with Logistic Regression. I also looked at the transactions the model classified incorrectly instead of stopping at the overall scores.
 
-The dataset used in this project is synthetic. The results are only for learning and analysis purposes and do not represent actual bank transactions.
+The dataset is synthetic. The results in this repository describe this dataset only; they are not actual UPI or banking fraud statistics.
 
-## Project Objectives
+## Dataset
 
-- Understand the transaction data and check its quality.
-- Find patterns in fraud and non-fraud transactions.
-- Analyse transaction behaviour using SQL and Python.
-- Build a basic rule-based fraud detection approach.
-- Train and evaluate machine learning models.
-- Compare rule-based and machine learning results on the same test dataset.
+The cleaned transaction dataset contains 20,000 records:
 
-## Tools and Technologies
-
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- MySQL
-- SQL
-- Matplotlib
-
-Power BI dashboard development is planned as a later stage.
-
-## Dataset Overview
-
-The dataset contains 20,000 transactions.
-
-| Description | Count |
+| Transaction label | Count |
 |---|---:|
-| Total Transactions | 20,000 |
-| Non-Fraud Transactions | 19,237 |
-| Fraud Transactions | 763 |
-| Fraud Rate | 3.82% |
+| Non-fraud | 19,237 |
+| Fraud | 763 |
+| Total | 20,000 |
 
-The dataset includes transaction amount, transaction type, payment app, device information, user details, transaction timing and other risk-related features.
+The files include transaction, user, merchant, and fraud-label information. The transaction data contains fields such as amount, transaction type, payment app, device type, KYC status, transaction timing, and risk-related indicators.
 
-## Project Work
+## What I Did
 
-### 1. Data Checking and Preparation
+### 1. Checked the data
 
-I started by checking the dataset, reviewing its columns, identifying data quality issues and preparing the data for further analysis.
+I reviewed the available CSV files, checked row counts, missing values, duplicate transaction IDs, and fraud labels. I also compared the original transaction file with the cleaned file.
 
-I also checked fraud labels and reviewed features that could cause data leakage before model training.
+One issue I found was that `time_since_last_txn_min` contained negative values in the original data. Those values are missing in the cleaned file. This feature is not used by the current model.
 
-### 2. SQL Analysis Using MySQL
+I also reviewed features that might create data leakage. The model does not use transaction IDs or fields such as `status`, `balance_after_transaction`, and `transaction_frequency_score`.
 
-I created SQL queries to understand how fraud-labelled transactions are distributed across different categories.
+There is one limitation I could not fully resolve: the original code that generated the synthetic data and fraud labels was not available. Because of that, I could not independently confirm when every feature was created in relation to the fraud label. In particular, the provenance of `transaction_velocity` and `amount_deviation_score` remains unverified. The model results should be read with this limitation in mind.
 
-The analysis covered:
+### 2. Analysed fraud patterns with SQL and Python
 
-- Total fraud and non-fraud transactions.
-- Overall fraud rate.
-- Fraud by transaction type.
-- Fraud by KYC status.
-- New device and IP location mismatch.
-- Failed transaction attempts.
-- Night vs day transactions.
-- Transaction amount ranges.
+I used MySQL queries and Python analysis to compare fraud-labelled and non-fraud transactions across different groups.
 
-#### Some Findings From SQL Analysis
+Some of the patterns in this dataset were:
 
-| Analysis | Observation |
-|---|---|
-| Transaction Type | P2M had the highest fraud rate at 3.99%. |
-| KYC Status | Not Verified transactions had a 5.69% fraud rate. |
-| New Device + IP Mismatch | This group had the highest rate at 16.67%. |
-| Failed Attempts | Four failed attempts had an 8.42% fraud rate. |
-| Night vs Day | Night transactions had a 5.27% fraud rate, compared with 3.12% during the day. |
-| Transaction Amount | The 5,000–9,999 range had the highest rate at 6.44%. |
+| Analysis | Result in this dataset |
+|---|---:|
+| P2M transaction fraud rate | 3.99% |
+| Not Verified KYC fraud rate | 5.69% |
+| New device and IP mismatch fraud rate | 16.67% |
+| Fraud rate with four failed attempts | 8.42% |
+| Night transaction fraud rate | 5.27% |
+| Day transaction fraud rate | 3.12% |
+| Fraud rate for amounts from ₹5,000 to ₹9,999 | 6.44% |
 
-These findings helped me understand which transaction features could be useful for further fraud analysis.
+These are group-level rates from the synthetic dataset. They do not show that any one feature causes fraud. Some groups are also small; for example, the new-device-and-IP-mismatch group contains 42 transactions.
 
-### 3. Python Data Analysis
+I compared the main SQL results with the Python analysis. The checks for transaction type, KYC status, night versus day, new device and IP mismatch, failed attempts, and amount ranges matched.
 
-I used Pandas to explore different transaction and user-related features.
+### 3. Built a rule-based baseline
 
-The analysis included:
+For the baseline, I flagged a transaction if at least one of these conditions was true:
 
-- Fraud by device type.
-- Fraud by payment app.
-- Fraud by receiver type.
-- Fraud by city tier.
-- Fraud by KYC status.
-- Night vs day transaction patterns.
-- User behaviour.
-- Transaction amount compared with average user transaction value.
-- New device and IP mismatch.
-- Failed attempts and transaction amount ranges.
+- The transaction used a new device.
+- The IP location was mismatched.
+- There were at least three failed attempts in the previous 24 hours.
 
-I also compared the main Python findings with the SQL results. The transaction type, KYC status, night vs day, new device and IP mismatch, failed attempts, and transaction amount results matched.
+I evaluated this approach on the same 4,000 test transactions used for the machine learning model.
 
-### 4. Rule-Based Fraud Detection
+### 4. Trained and evaluated the model
 
-I created a simple rule-based approach using selected risk indicators.
+I compared Logistic Regression and Random Forest during validation. Logistic Regression was selected based on validation PR-AUC. I tested several classification thresholds and selected `0.7` because it gave the highest F1-score on the validation set.
 
-A transaction is flagged if it has a new device, an IP location mismatch, or at least three failed attempts in the previous 24 hours.
+The validation F1-score at `0.7` was 18.04%. The final test results below are from a separate set of 4,000 transactions.
 
-I used this approach as a baseline for comparison with the machine learning model.
-
-### 5. Machine Learning Model
-
-I compared Logistic Regression and Random Forest during validation.
-
-Logistic Regression was selected based on its validation PR-AUC.
-
-I tested different classification thresholds and selected 0.7 based on the validation F1-score.
-
-The final model was evaluated on a separate test dataset containing 4,000 transactions.
-
-## Model Results
-
-Both approaches were evaluated on the same 4,000 test transactions.
-
-| Metric | Rule-Based | Logistic Regression |
+| Metric | Rule-based | Logistic Regression |
 |---|---:|---:|
-| Fraud Cases Detected | 56 | 48 |
-| False Alerts | 545 | 381 |
-| Fraud Cases Missed | 97 | 105 |
+| True positives | 56 | 48 |
+| False positives | 545 | 381 |
+| False negatives | 97 | 105 |
+| True negatives | 3,302 | 3,466 |
 | Precision | 9.32% | 11.19% |
 | Recall | 36.60% | 31.37% |
-| F1-Score | 14.85% | 16.49% |
+| F1-score | 14.85% | 16.49% |
+| Accuracy | 83.95% | 87.85% |
 
-### What I Learned From the Results
+The rule-based approach identified eight more fraud-labelled transactions, but it also produced 164 more false positives. Logistic Regression had higher precision and F1-score, while the rule-based approach had higher recall.
 
-The rule-based approach detected eight more fraud cases than Logistic Regression, but it also generated more false alerts.
+Neither approach detected every fraud-labelled transaction. The results show the trade-off between finding more fraud cases and generating fewer false alerts on this dataset.
 
-Logistic Regression had better precision and a slightly higher F1-score at the selected threshold. However, it missed more fraud cases.
+### 5. Looked at model errors
 
-This comparison helped me understand that detecting more fraud cases and reducing false alerts are two different goals. The choice of approach depends on the balance between them.
+I also reviewed false positives and false negatives from the Logistic Regression test results.
+
+For example, 33.86% of false positives involved a new device, compared with 5.92% of the full test set. Night transactions made up 58.01% of false positives, compared with 32.28% of the full test set.
+
+These comparisons helped me see where the model was flagging non-fraud transactions and where it was missing fraud-labelled ones. They are descriptive patterns, not explanations of individual model decisions.
+
+### 6. Built a Flask web prototype and Power BI dashboard
+
+- `app.py` and `app/templates/index.html` provide a local Flask web interface for scoring sample transactions with the saved Logistic Regression pipeline (`threshold = 0.7`).
+- `UPI_Fraud_Detection_Dashboard.pbix` provides a Power BI dashboard summarizing the analysis and model results.
+
+## Tools Used
+
+- Python
+- Pandas and NumPy
+- Scikit-learn
+- Joblib
+- Flask
+- MySQL and SQL
+- Matplotlib
+- Power BI
 
 ## Project Structure
 
+```text
 UPI Fraud Detection/
-│
+├── app/
+│   └── templates/
+│       └── index.html
 ├── data/
 │   ├── data_dictionary.csv
 │   ├── fraud_labels.csv
@@ -147,34 +121,30 @@ UPI Fraud Detection/
 │   ├── transactions.csv
 │   ├── transactions_cleaned.csv
 │   └── users.csv
-│
 ├── src/
+│   ├── analyze_error_patterns.py
+│   ├── analyze_model_errors.py
 │   ├── audit_data.py
 │   ├── audit_data_leakage.py
 │   ├── audit_fraud_labels.py
 │   ├── audit_fraud_signals.py
-│   ├── fraud_pattern_analysis.py
-│   ├── evaluate_rules.py
-│   ├── train_model.py
+│   ├── compare_errors_with_test_set.py
 │   ├── compare_models.py
-│   ├── analyze_model_errors.py
-│   ├── analyze_error_patterns.py
-│   └── compare_errors_with_test_set.py
-│
+│   ├── evaluate_rules.py
+│   ├── fraud_pattern_analysis.py
+│   └── train_model.py
 ├── sql/
 │   └── fraud_analysis.sql
-│
 ├── reports/
 │   ├── model_evaluation_report.md
 │   ├── sql_analysis_report.md
-│   ├── README.md
 │   ├── model_comparison.csv
 │   ├── ml_final_test_metrics.csv
 │   ├── ml_test_error_analysis.csv
 │   ├── model_error_pattern_summary.csv
+│   ├── error_patterns_vs_test_set.csv
 │   ├── confusion_matrix_threshold_0.5.csv
 │   ├── confusion_matrix_threshold_0.7.csv
-│   ├── error_patterns_vs_test_set.csv
 │   ├── fraud_amount_vs_user_avg.csv
 │   ├── fraud_by_amount_range.csv
 │   ├── fraud_by_device_ip_flags.csv
@@ -186,32 +156,82 @@ UPI Fraud Detection/
 │   ├── fraud_by_user_city_tier.csv
 │   ├── fraud_by_user_kyc_status.csv
 │   ├── fraud_night_vs_day.csv
-│   └── fraud_user_behavior.csv
-│
+│   ├── fraud_user_behavior.csv
+│   └── README.md
+├── tests/
+│   └── test_app_and_pipeline.py
 ├── .gitignore
+├── app.py
 ├── README.md
 ├── requirements.txt
-└── model_threshold_metrics.csv
+├── model_threshold_metrics.csv
+└── UPI_Fraud_Detection_Dashboard.pbix
+```
 
-## Limitations and Future Improvements
+The `reports/` folder also contains CSV outputs for fraud by amount range, device/IP flags, device type, failed attempts, payment app, receiver type, transaction type, city tier, KYC status, night versus day, user behaviour, and amount compared with the user's average transaction value.
 
-This is a learning project, and there is still room for improvement.
+Some local evaluation files, including the saved model (`reports/fraud_detection_model.pkl`) and test transaction ID lists, are excluded from Git using `.gitignore`.
 
-- The dataset is synthetic, not actual UPI transaction data.
-- The results may not represent real-world fraud patterns.
-- Some transaction groups contain fewer records, so their fraud rates need careful interpretation.
-- The current model can be improved by testing additional features and approaches.
-- A Power BI dashboard is planned to present the analysis and results in a more interactive way.
+## Run the Project
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/Sheetal305patel/upi-fraud-detection.git
+   cd upi-fraud-detection
+   ```
+
+2. Create and activate a virtual environment (Windows PowerShell):
+
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   ```
+
+3. Install the Python packages:
+
+   ```powershell
+   pip install -r requirements.txt
+   ```
+
+4. Set up MySQL (optional, for SQL analysis):
+
+   Create the `upi_fraud_detection` database and load the transaction data into a table named `transactions`. Then run the queries in `sql/fraud_analysis.sql`.
+
+5. Train the model and generate evaluation artifacts:
+
+   ```powershell
+   python src/train_model.py
+   python src/evaluate_rules.py
+   python src/compare_models.py
+   ```
+
+   The Python scripts read the CSV files from `data/` and save their analysis outputs in `reports/`.
+
+6. Run the automated tests:
+
+   ```powershell
+   python -m unittest discover -s tests -v
+   ```
+
+7. Launch the Flask web prototype:
+
+   ```powershell
+   python app.py
+   ```
+
+   Then open `http://127.0.0.1:5000` in your browser.
+
+## Limitations
+
+- The dataset is synthetic and does not represent real UPI transactions.
+- The original data-generation and fraud-label generation code was not available for review.
+- The timing and source of every feature could not be independently verified, so possible feature leakage cannot be ruled out completely.
+- Some groups contain relatively few transactions, so their fraud rates should be interpreted carefully.
+- The model has only been evaluated on this synthetic dataset and has not been validated for use in a real payment system.
 
 ## Project Status
 
-- Data checking and preparation: Completed
-- Python analysis: Completed
-- SQL analysis: Completed
-- Rule-based fraud detection: Completed
-- Machine learning model training: Completed
-- Model evaluation and comparison: Completed
-- Documentation: In progress
-- Power BI dashboard: Planned
+The data checks, SQL analysis, Python analysis, rule-based evaluation, model training, model comparison, error analysis, Flask web prototype, automated tests, and Power BI dashboard file (`UPI_Fraud_Detection_Dashboard.pbix`) are in place.
 
-**Note:** This project uses synthetic data and is created for educational and portfolio purposes only.
+This project was built for learning and portfolio purposes using synthetic data. It is not intended for production fraud detection or real banking decisions.

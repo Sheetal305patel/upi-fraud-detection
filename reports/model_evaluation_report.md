@@ -49,6 +49,7 @@ Both approaches were evaluated on the same 4,000 test transactions.
 | Precision | 9.32% | 11.19% |
 | Recall | 36.60% | 31.37% |
 | F1-score | 14.85% | 16.49% |
+| Accuracy | 83.95% | 87.85% |
 
 ## 5. Key Findings
 
@@ -67,13 +68,14 @@ Both approaches were evaluated on the same 4,000 test transactions.
 - These results do not establish that the model is suitable for production banking systems.
 
 ## 7. Future Improvements
-
-- Analyze precision-recall trade-offs across multiple thresholds.
-- Investigate false positives and missed fraud cases.
-- Test additional classification algorithms and compare them on the same test set.
+- Study the precision-recall trade-off at different classification thresholds.
+- Review false positives and false negatives to understand where the model makes mistakes.
+- Test additional classification algorithms using the same evaluation approach.
 - Improve feature quality and investigate missing values.
-- Add monitoring for changes in transaction patterns.
-- Validate performance on independently sourced, appropriately authorized real-world data before any production use.
+- Monitor changes in transaction patterns over time.
+- Evaluate the model on independently sourced and authorized real-world data before considering production use.
+
+
 
 ## 8. Conclusion
 

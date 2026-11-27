@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI Fraud Detection</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #111827;
+            color: #ffffff;
+            padding: 30px 15px;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            color: #35D6D0;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .form-card {
+            background: #1C293B;
+            padding: 28px;
+            border-radius: 14px;
+            border: 1px solid #526174;
+        }
+
+        .preset-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-bottom: 18px;
+        }
+
+        .preset-btn {
+            padding: 8px 14px;
+            border-radius: 7px;
+            border: 1px solid #526174;
+            background: #111827;
+            color: #cbd5e1;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .preset-btn:hover {
+            border-color: #35D6D0;
+            color: #ffffff;
+        }
+
+        h2 {
+            color: #35D6D0;
+            font-size: 20px;
+            margin: 25px 0 18px;
+        }
+
+        h2:first-of-type {
+            margin-top: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 7px;
+            border: 1px solid #526174;
+            background: #111827;
+            color: #ffffff;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #35D6D0;
+        }
+
+        .submit-btn {
+            width: 100%;
+            margin-top: 28px;
+            padding: 15px;
+            background: #168BEB;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #0875cc;
+        }
+
+        .result {
+            margin-top: 25px;
+            padding: 22px;
+            border-radius: 10px;
+            background: #111827;
+            border: 1px solid #35D6D0;
+            text-align: center;
+        }
+
+        .result.flagged {
+            border-color: #f87171;
+        }
+
+        .result h2 {
+            margin-top: 0;
+        }
+
+        .result-badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 16px;
+            font-weight: bold;
+            background: rgba(53, 214, 208, 0.15);
+            color: #35D6D0;
+        }
+
+        .result.flagged .result-badge {
+            background: rgba(248, 113, 113, 0.15);
+            color: #f87171;
+        }
+
+        .result p {
+            margin-top: 12px;
+            color: #ffffff;
+        }
+
+        .error {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            background: rgba(248, 113, 113, 0.12);
+            border: 1px solid #f87171;
+            color: #fca5a5;
+            text-align: center;
+        }
+
+        .note {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 20px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 650px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 25px;
+            }
+
+            .form-card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <h1>UPI Fraud Detection System</h1>
+        <p>Logistic Regression transaction risk scoring prototype (synthetic dataset)</p>
+    </header>
+
+    <div class="form-card">
+
+        <div class="preset-bar">
+            <button type="button" class="preset-btn" onclick="fillPreset('genuine')">Load Low-Risk Example</button>
+            <button type="button" class="preset-btn" onclick="fillPreset('fraud')">Load High-Risk Example</button>
+        </div>
+
+        <form method="POST" id="fraud-form">
+
+            <h2>Transaction Details</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="amount">Transaction Amount (₹)</label>
+                    <input id="amount" type="number" name="amount" min="0.01"
+                           step="0.01" placeholder="e.g. 540.00"
+                           value="{{ form_data.get('amount', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="hour_of_day">Hour of Transaction (0–23)</label>
+                    <input id="hour_of_day" type="number" name="hour_of_day"
+                           min="0" max="23" placeholder="e.g. 14"
+                           value="{{ form_data.get('hour_of_day', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="transaction_type">Transaction Type</label>
+                    <select id="transaction_type" name="transaction_type" required>
+                        {% for opt in ['P2P', 'P2M', 'Recharge', 'Bill Payment', 'EMI', 'Subscription'] %}
+                        <option value="{{ opt }}" {% if form_data.get('transaction_type') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="payment_app">Payment App</label>
+                    <select id="payment_app" name="payment_app" required>
+                        {% for val, label in [('PhonePe', 'PhonePe'), ('GPay', 'Google Pay (GPay)'), ('Paytm', 'Paytm'), ('BHIM', 'BHIM'), ('Amazon Pay', 'Amazon Pay'), ('WhatsApp Pay', 'WhatsApp Pay')] %}
+                        <option value="{{ val }}" {% if form_data.get('payment_app') == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="receiver_type">Receiver Type</label>
+                    <select id="receiver_type" name="receiver_type" required>
+                        {% for opt in ['Merchant', 'User'] %}
+                        <option value="{{ opt }}" {% if form_data.get('receiver_type') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="device_type">Device Type</label>
+                    <select id="device_type" name="device_type" required>
+                        {% for opt in ['Android', 'iOS', 'Web'] %}
+                        <option value="{{ opt }}" {% if form_data.get('device_type') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="is_weekend">Weekend Transaction?</label>
+                    <select id="is_weekend" name="is_weekend">
+                        <option value="0" {% if form_data.get('is_weekend', '0') == '0' %}selected{% endif %}>No</option>
+                        <option value="1" {% if form_data.get('is_weekend') == '1' %}selected{% endif %}>Yes</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="is_night_transaction">Night Transaction? (22:00–05:59)</label>
+                    <select id="is_night_transaction" name="is_night_transaction">
+                        <option value="0" {% if form_data.get('is_night_transaction', '0') == '0' %}selected{% endif %}>No</option>
+                        <option value="1" {% if form_data.get('is_night_transaction') == '1' %}selected{% endif %}>Yes</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <h2>User Information</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="user_city_tier">City Tier</label>
+                    <select id="user_city_tier" name="user_city_tier">
+                        {% for opt in ['Tier 1', 'Tier 2', 'Tier 3'] %}
+                        <option value="{{ opt }}" {% if form_data.get('user_city_tier') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="user_kyc_status">KYC Status</label>
+                    <select id="user_kyc_status" name="user_kyc_status">
+                        {% for opt in ['Verified', 'Not Verified'] %}
+                        <option value="{{ opt }}" {% if form_data.get('user_kyc_status') == opt %}selected{% endif %}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="user_avg_monthly_txn">Average Monthly Transactions</label>
+                    <input id="user_avg_monthly_txn" type="number" name="user_avg_monthly_txn"
+                           min="0" step="0.01" placeholder="e.g. 30"
+                           value="{{ form_data.get('user_avg_monthly_txn', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="user_avg_txn_value">Average Transaction Value (₹)</label>
+                    <input id="user_avg_txn_value" type="number" name="user_avg_txn_value"
+                           min="0.01" step="0.01" placeholder="e.g. 550.00"
+                           value="{{ form_data.get('user_avg_txn_value', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="user_loyalty_score">User Loyalty Score (0–1)</label>
+                    <input id="user_loyalty_score" type="number" name="user_loyalty_score"
+                           min="0" max="1" step="0.01" placeholder="e.g. 0.60"
+                           value="{{ form_data.get('user_loyalty_score', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="recurring_payment_flag">Recurring Payment?</label>
+                    <select id="recurring_payment_flag" name="recurring_payment_flag">
+                        <option value="0" {% if form_data.get('recurring_payment_flag', '0') == '0' %}selected{% endif %}>No</option>
+                        <option value="1" {% if form_data.get('recurring_payment_flag') == '1' %}selected{% endif %}>Yes</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <h2>Risk Indicators</h2>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="new_device_flag">New Device?</label>
+                    <select id="new_device_flag" name="new_device_flag">
+                        <option value="0" {% if form_data.get('new_device_flag', '0') == '0' %}selected{% endif %}>No</option>
+                        <option value="1" {% if form_data.get('new_device_flag') == '1' %}selected{% endif %}>Yes</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="ip_location_mismatch">IP Location Mismatch?</label>
+                    <select id="ip_location_mismatch" name="ip_location_mismatch">
+                        <option value="0" {% if form_data.get('ip_location_mismatch', '0') == '0' %}selected{% endif %}>No</option>
+                        <option value="1" {% if form_data.get('ip_location_mismatch') == '1' %}selected{% endif %}>Yes</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="failed_attempts_last_24h">Failed Attempts (Last 24 Hours)</label>
+                    <input id="failed_attempts_last_24h" type="number" name="failed_attempts_last_24h"
+                           min="0" step="1" placeholder="e.g. 0"
+                           value="{{ form_data.get('failed_attempts_last_24h', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="transaction_velocity">Transaction Velocity</label>
+                    <input id="transaction_velocity" type="number" name="transaction_velocity"
+                           min="0" step="0.01" placeholder="e.g. 0"
+                           value="{{ form_data.get('transaction_velocity', '') }}" required>
+                </div>
+
+                <div class="field">
+                    <label for="amount_deviation_score">Amount Deviation Score</label>
+                    <input id="amount_deviation_score" type="number" name="amount_deviation_score"
+                           min="0" step="0.01" placeholder="e.g. 0.45"
+                           value="{{ form_data.get('amount_deviation_score', '') }}" required>
+                </div>
+
+            </div>
+
+            <button type="submit" class="submit-btn">
+                Check Transaction Risk
+            </button>
+
+        </form>
+
+        {% if result %}
+        <div class="result {% if result.is_fraud_flagged %}flagged{% endif %}">
+            <h2>Prediction Result</h2>
+            <span class="result-badge">{{ result.prediction }}</span>
+            <p>Fraud Risk Score: <strong>{{ result.risk_score }}%</strong></p>
+            <p>Decision Threshold: {{ result.threshold }}%</p>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+
+        <p class="note">
+            Note: This is an experimental machine learning prototype trained on synthetic data.
+            Predictions are not bank verification or confirmation of fraud.
+            Risk scores depend on the information entered.
+        </p>
+
+    </div>
+</div>
+
+<script>
+const PRESETS = {
+    genuine: {
+        amount: "480",
+        hour_of_day: "14",
+        transaction_type: "P2P",
+        payment_app: "GPay",
+        receiver_type: "User",
+        device_type: "Android",
+        is_weekend: "0",
+        is_night_transaction: "0",
+        user_city_tier: "Tier 1",
+        user_kyc_status: "Verified",
+        user_avg_monthly_txn: "32",
+        user_avg_txn_value: "520",
+        user_loyalty_score: "0.75",
+        recurring_payment_flag: "0",
+        new_device_flag: "0",
+        ip_location_mismatch: "0",
+        failed_attempts_last_24h: "0",
+        transaction_velocity: "0",
+        amount_deviation_score: "0.35"
+    },
+    fraud: {
+        amount: "8500",
+        hour_of_day: "2",
+        transaction_type: "P2M",
+        payment_app: "PhonePe",
+        receiver_type: "Merchant",
+        device_type: "Web",
+        is_weekend: "1",
+        is_night_transaction: "1",
+        user_city_tier: "Tier 3",
+        user_kyc_status: "Not Verified",
+        user_avg_monthly_txn: "12",
+        user_avg_txn_value: "450",
+        user_loyalty_score: "0.18",
+        recurring_payment_flag: "0",
+        new_device_flag: "1",
+        ip_location_mismatch: "1",
+        failed_attempts_last_24h: "4",
+        transaction_velocity: "3",
+        amount_deviation_score: "4.50"
+    }
+};
+
+function fillPreset(name) {
+    const data = PRESETS[name];
+    if (!data) return;
+    const form = document.getElementById("fraud-form");
+    for (const [key, val] of Object.entries(data)) {
+        const el = form.elements.namedItem(key);
+        if (el) el.value = val;
+    }
+}
+</script>
+</body>
+</html>

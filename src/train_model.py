@@ -318,7 +318,7 @@ print(df["is_fraud"].value_counts())
 print("Fraud rate:", round(df["is_fraud"].mean() * 100, 2), "%")
 
 print("\nSaved: model_threshold_metrics.csv")
-print("Saved: reports/confusion_matrix_threshold_0.5.csv")
+print(f"Saved: reports/confusion_matrix_threshold_{selected_threshold:.1f}.csv")
 import joblib
 
 joblib.dump(best_model, "reports/fraud_detection_model.pkl")
